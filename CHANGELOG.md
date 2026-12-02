@@ -15,6 +15,41 @@ desplegar.
 
 ---
 
+## [2.5.2] — 2026-12-01
+
+El chat volvió a responder con Gemini.
+Nota completa: [ACT-018](docs/actualizaciones/ACT-018-chat-sin-respuesta-por-formato-de-pensamiento-gemini.md).
+
+### Corregido
+
+* **El chat respondía «Tuve un problema para responder»** a todas las
+  preguntas con Gemini. El ajuste de pensamiento se enviaba con un formato que
+  Gemini rechaza (`Unknown name "google"`). Ahora va en el formato correcto.
+* **El respaldo ante ese tipo de rechazo no se activaba**, porque solo
+  reconocía errores que dijeran «thinking». Ahora también reconoce el rechazo
+  de un campo desconocido, y en ese caso responde sin el ajuste.
+
+---
+
+## [2.5.1] — 2026-09-17
+
+Levantamiento de las fuentes posibles de eventos. Solo documentación.
+Nota completa: [ACT-017](docs/actualizaciones/ACT-017-levantamiento-fuentes-de-eventos.md).
+
+### Documentación
+
+* **De dónde se pueden sacar los eventos**: son tres fuentes distintas, no una.
+  La agenda pública de la FCFM se puede leer hoy; `fcfm_eventos` de U-Campus
+  responde 401 y exige el permiso institucional; los horarios de clases son un
+  tercer pedido, más sensible.
+* Queda anotado que **U-Pasaporte es solo autenticación**: no entrega datos,
+  pero sí serviría para cambiar la clave compartida del ADR-0010 por cuentas
+  reales.
+* `docs/ROADMAP.md` §1 recoge el estado del levantamiento y la pregunta que
+  quedó abierta.
+
+---
+
 ## [2.5.0] — 2026-09-17
 
 Pantallas de carga arregladas, plano de entrada y la suite de pruebas completa

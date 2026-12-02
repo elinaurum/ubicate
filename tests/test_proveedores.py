@@ -105,7 +105,9 @@ def test_respuesta_vacia_es_error(monkeypatch):
 def test_pensamiento_solo_se_envia_a_gemini():
     gemini = config_pensamiento(Settings(proveedor_llm="gemini", api_key="x"))
     assert gemini == {
-        "extra_body": {"google": {"thinking_config": {"thinking_level": "minimal"}}}
+        "extra_body": {
+            "extra_body": {"google": {"thinking_config": {"thinking_level": "minimal"}}}
+        }
     }
     assert config_pensamiento(Settings(proveedor_llm="groq", api_key="x")) is None
 
@@ -113,8 +115,21 @@ def test_pensamiento_solo_se_envia_a_gemini():
 def test_pensamiento_numerico_usa_presupuesto():
     settings = Settings(proveedor_llm="gemini", api_key="x", nivel_pensamiento="0")
     assert config_pensamiento(settings) == {
-        "extra_body": {"google": {"thinking_config": {"thinking_budget": 0}}}
+        "extra_body": {"extra_body": {"google": {"thinking_config": {"thinking_budget": 0}}}}
     }
+
+
+def test_json_enviado_lleva_google_dentro_de_extra_body():
+    """El JSON que sale hacia Gemini debe tener "google" dentro de "extra_body".
+
+    Con "google" suelto en el JSON, Gemini responde 400 "Unknown name google"
+    y el chat queda sin respuesta (ACT-018).
+    """
+    extra = config_pensamiento(Settings(proveedor_llm="gemini", api_key="x"))
+    # El SDK de OpenAI mezcla el contenido de su argumento extra_body en el JSON.
+    json_enviado = dict(extra["extra_body"])
+    assert "google" not in json_enviado
+    assert "google" in json_enviado["extra_body"]
 
 
 def test_pensamiento_auto_no_envia_nada():
@@ -136,6 +151,40 @@ def test_modelo_que_rechaza_el_pensamiento_sigue_funcionando(monkeypatch):
     assert prov.responder("s", [Mensaje("user", "B04")]) == "Está en el piso -1."
     assert len(llamadas) == 2
     assert prov._pensamiento is None
+
+
+def test_campo_desconocido_tambien_activa_el_respaldo(monkeypatch):
+    """Mensaje real de Gemini de diciembre de 2026, que no dice "thinking"."""
+    prov = ProveedorOpenAI(Settings(proveedor_llm="gemini", api_key="x"))
+    llamadas = []
+
+    def create(**kwargs):
+        llamadas.append(kwargs)
+        if "extra_body" in kwargs:
+            raise RuntimeError(
+                "Error code: 400 - Invalid JSON payload received. "
+                'Unknown name "google": Cannot find field.'
+            )
+        return _respuesta_falsa("Está en la sala G301.", "stop")
+
+    monkeypatch.setattr(prov._cliente.chat.completions, "create", create)
+    assert prov.responder("s", [Mensaje("user", "Ciencia de los Datos")]) == (
+        "Está en la sala G301."
+    )
+    assert len(llamadas) == 2
+    assert prov._pensamiento is None
+
+
+def test_otro_error_400_no_se_confunde_con_el_pensamiento(monkeypatch):
+    prov = ProveedorOpenAI(Settings(proveedor_llm="gemini", api_key="x"))
+
+    def create(**kwargs):
+        raise RuntimeError("Error code: 400 - API key not valid")
+
+    monkeypatch.setattr(prov._cliente.chat.completions, "create", create)
+    with pytest.raises(ErrorProveedor):
+        prov.responder("s", [Mensaje("user", "B04")])
+    assert prov._pensamiento is not None
 
 
 # --- Selección de proveedor ----------------------------------------------

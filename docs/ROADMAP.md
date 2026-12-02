@@ -56,6 +56,31 @@ resultante con el marcador.
 como horario académico publicado, nunca como ubicación en tiempo real. Ver
 `PRIVACIDAD.md`.
 
+### Estado del levantamiento de fuentes (2026-09-17)
+
+Ver [ACT-017](../actualizaciones/ACT-017-levantamiento-fuentes-de-eventos.md)
+para el detalle. En resumen, **son tres fuentes distintas y no una**:
+
+| Fuente | Estado |
+|---|---|
+| [Agenda pública FCFM](https://ingenieria.uchile.cl/agenda) | **Pública, legible hoy.** HTML del servidor, con fecha, hora, lugar e id estable por evento. Sus lugares ya nombran sitios del catálogo |
+| `ucampus.uchile.cl/m/fcfm_eventos/` | **HTTP 401: exige sesión.** Necesita el permiso institucional que exige esta sección |
+| U-Campus académico (cursos, bloques) | Bloqueado, y el más sensible |
+
+Dos cosas que conviene no confundir al pedir acceso: **U-Pasaporte, la vía
+documentada del Centro Tecnológico Ucampus, es solo autenticación** —no entrega
+datos—, aunque sí serviría para reemplazar la clave compartida del ADR-0010 por
+cuentas de verdad. El acceso a los eventos es una petición aparte.
+
+**Dónde correrlo:** el despliegue actual (Streamlit Cloud) no sirve para la
+parte diaria: disco efímero, la aplicación se duerme y no hay programador de
+tareas. La opción que calza con el proyecto es una tarea programada de GitHub
+Actions que deje el resultado como un archivo más del repositorio.
+
+**Pregunta abierta, para quien tenga sesión:** ¿los eventos de
+`fcfm_eventos` aparecen también en la agenda pública? Si se parecen, esto
+empieza sin permiso de nadie.
+
 **Paso previo, ya desacoplable:** el directorio de personas y unidades
 (`02_cuerpo_funcionario.md`) no necesita U-Campus ni autorización — el dato ya es
 público y está recopilado. Pasarlo a datos estructurados (`data/directorio.json`

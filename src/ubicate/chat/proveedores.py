@@ -83,7 +83,11 @@ def config_pensamiento(settings: Settings) -> dict | None:
             pensamiento = {"thinking_budget": int(nivel)}
         except ValueError:  # pragma: no cover - la configuración ya lo valida
             return None
-    return {"extra_body": {"google": {"thinking_config": pensamiento}}}
+    # Doble "extra_body" a propósito: el primero es el argumento del SDK de
+    # OpenAI, que mezcla su contenido en el JSON; el segundo es la clave que
+    # el endpoint compatible de Gemini espera recibir en ese JSON. Con uno solo
+    # el campo "google" llega suelto y Gemini rechaza la petición (ACT-018).
+    return {"extra_body": {"extra_body": {"google": {"thinking_config": pensamiento}}}}
 
 
 # Con qué puede terminar una respuesta completa. El cierre puede ser un signo
@@ -114,8 +118,14 @@ def _rechaza_pensamiento(exc: Exception) -> bool:
     No todos los modelos de Gemini la aceptan, y los que no la reconocen
     responden 400 nombrando el campo. Se distingue por el nombre del campo y
     no por el código: un 400 puede ser cualquier otra cosa.
+
+    También cuenta el rechazo de un campo desconocido ("Unknown name ...:
+    Cannot find field"): el único campo opcional que se agrega a la petición es
+    el de pensamiento, así que si Gemini cambia el formato esperado se responde
+    sin él en vez de dejar al usuario sin respuesta (ACT-018).
     """
-    return "thinking" in str(exc).lower()
+    mensaje = str(exc).lower()
+    return "thinking" in mensaje or "unknown name" in mensaje or "cannot find field" in mensaje
 
 
 @dataclass(frozen=True, slots=True)
